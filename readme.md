@@ -38,10 +38,10 @@ MAPE
 
 Repository Structure
 
-spotter_assignment/
+Freight Rate Prediction/
 ├── eda.py                           # Exploratory data analysis & split summary
 ├── train_and_predict.py             # Feature pipeline, validation, refit & inference
-├── score.py                         # Official Spotter validation & chart script
+├── score.py                         # Official  validation & chart script
 ├── requirments.txt                  # Base scorer dependencies
 ├── validation_predictions.csv       # 12,000 final predictions (load_id,predicted_rate)
 ├── december_chart_filled.csv        # 31-day December 2025 fixed-lane predictions
