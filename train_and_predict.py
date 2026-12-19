@@ -75,14 +75,14 @@ def make_model() -> Pipeline:
     return Pipeline([("prep", preprocessor), ("model", regressor)])
 
 
-# Learn city coordinates from train-test for December fixed-lane inputs
+
 city_coords = {}
 for _, row in train_test.dropna(subset=["pickup_lat", "pickup_lon"]).drop_duplicates("pickup").iterrows():
     city_coords[row["pickup"]] = (row["pickup_lat"], row["pickup_lon"])
 for _, row in train_test.dropna(subset=["delivery_lat", "delivery_lon"]).drop_duplicates("delivery").iterrows():
     city_coords[row["delivery"]] = (row["delivery_lat"], row["delivery_lon"])
 
-# 1. Time-based split: Train on Jan-Sep 2025, validate locally on Oct 2025
+
 train_mask = pd.to_datetime(train_test["date"]) < "2025-10-01"
 X_train = build_features(train_test[train_mask])
 y_train_log = np.log1p(train_test.loc[train_mask, "posted_rate"])
@@ -99,11 +99,10 @@ rmse = root_mean_squared_error(y_val_local, val_local_pred)
 mape = np.mean(np.abs(y_val_local - val_local_pred) / y_val_local) * 100
 print(f"Oct 2025 Holdout -> MAE: ${mae:.2f} | RMSE: ${rmse:.2f} | MAPE: {mape:.2f}%")
 
-# 2. Refit on full 48,000 rows (Jan-Oct 2025) for final predictions
+
 full_model = make_model()
 full_model.fit(build_features(train_test), np.log1p(train_test["posted_rate"]))
 
-# 3. Predict 12,000 validation rows into template
 X_final_val = build_features(validation)
 final_val_preds = np.clip(np.expm1(full_model.predict(X_final_val)), 1.0, None)
 pred_lookup = dict(zip(validation["load_id"], final_val_preds))
@@ -112,7 +111,7 @@ out_validation = template.copy()
 out_validation["predicted_rate"] = out_validation["load_id"].map(pred_lookup)
 out_validation.to_csv("validation_predictions.csv", index=False)
 
-# 4. Predict 31 December rows (use Oct 2025 averages for market_index / quote_signal)
+
 oct_market_mean = train_test.loc[~train_mask, "market_index"].mean()
 oct_quote_mean = train_test.loc[~train_mask, "quote_signal"].mean()
 
@@ -126,7 +125,7 @@ out_december = december.copy()
 out_december["predicted_rate"] = np.round(dec_preds, 2)
 out_december.to_csv("december_chart_filled.csv", index=False)
 
-# 5. Run official scorer
+
 subprocess.run(
     [
         "python", "score.py",
